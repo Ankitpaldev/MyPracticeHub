@@ -1,0 +1,99 @@
+@model ProductDetailViewModel
+@{
+    var p = Model.Product;
+    var hasDiscount = p.DiscountPrice.HasValue && p.DiscountPrice.Value < p.Price;
+    ViewData["Title"] = p.ProductName;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/ecommerce.css" asp-append-version="true" />
+}
+
+@Html.AntiForgeryToken()
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Shop
+    </a>
+    <a asp-controller="Cart" asp-action="Index" class="btn btn-primary btn-sm">
+        <i class="bi bi-cart3 me-1"></i> View Cart
+        <span class="badge bg-light text-primary ms-1 js-cart-count-badge">@Model.CartItemCount</span>
+    </a>
+</div>
+
+<div class="hub-card p-4 mb-4">
+    <div class="row g-4 align-items-center">
+        <div class="col-md-5">
+            <div class="shop-detail-img-wrap">
+                <img src="@p.ImageUrl" alt="@p.ProductName" class="img-fluid w-100" />
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge bg-primary-subtle text-primary">@p.CategoryName</span>
+                <span class="badge bg-light text-dark border">SKU: @p.SKU</span>
+                @if (p.StockQuantity > 0)
+                {
+                    <span class="badge bg-success-subtle text-success">@p.StockQuantity available</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger-subtle text-danger">Out of Stock</span>
+                }
+            </div>
+
+            <h2 class="fw-bold mb-2">@p.ProductName</h2>
+            <p class="text-muted mb-4">@p.Description</p>
+
+            <div class="mb-4">
+                @if (hasDiscount)
+                {
+                    <span class="fs-2 fw-bold text-primary">$@p.DiscountPrice!.Value.ToString("N2")</span>
+                    <span class="fs-5 text-muted text-decoration-line-through ms-2">$@p.Price.ToString("N2")</span>
+                    <span class="badge bg-danger ms-2">Save @p.DiscountPercentage%</span>
+                }
+                else
+                {
+                    <span class="fs-2 fw-bold text-dark">$@p.Price.ToString("N2")</span>
+                }
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <div style="width: 110px;">
+                    <label for="detailQty" class="form-label small fw-semibold mb-1">Quantity</label>
+                    <input type="number" id="detailQty" class="form-control" value="1" min="1" max="@Math.Max(1, p.StockQuantity)" @(p.StockQuantity <= 0 ? "disabled" : "") />
+                </div>
+                <div class="pt-4">
+                    <button type="button" class="btn btn-primary btn-lg js-add-to-cart"
+                            data-product-id="@p.ProductId" data-qty-input="#detailQty" @(p.StockQuantity <= 0 ? "disabled" : "")>
+                        <i class="bi bi-cart-plus me-2"></i>Add to Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.RelatedProducts.Any())
+{
+    <h5 class="fw-bold mb-3">Related in @p.CategoryName</h5>
+    <div class="row g-3">
+        @foreach (var rel in Model.RelatedProducts)
+        {
+            <div class="col-md-4">
+                <div class="hub-card p-3 h-100 d-flex align-items-center gap-3">
+                    <img src="@rel.ImageUrl" alt="@rel.ProductName" class="rounded border" style="width: 72px; height: 54px; object-fit: cover;" />
+                    <div>
+                        <a asp-action="Details" asp-route-id="@rel.ProductId" class="fw-bold text-dark text-decoration-none d-block">@rel.ProductName</a>
+                        <small class="text-primary fw-bold">$@rel.EffectivePrice.ToString("N2")</small>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/ecommerce-common.js" asp-append-version="true"></script>
+    <script src="~/js/shop.js" asp-append-version="true"></script>
+}

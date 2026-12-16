@@ -1,0 +1,136 @@
+.shop-product-card {
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    border-radius: 0.85rem;
+    overflow: hidden;
+}
+
+.shop-product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.shop-product-img-wrap {
+    position: relative;
+    background: #f8fafc;
+    height: 190px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.shop-product-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.shop-discount-badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+}
+
+.shop-detail-img-wrap {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.9rem;
+    overflow: hidden;
+}
+
+.checkout-step-pills .nav-link {
+    border-radius: 0.65rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+}
+
+.checkout-step-pills .nav-link.active {
+    background: #4f46e5;
+    color: #fff;
+}
+
+.checkout-step-pills .nav-link.completed {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.order-timeline {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    gap: 0.5rem;
+    padding: 0.5rem 0;
+}
+
+.order-timeline-step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+}
+
+.order-timeline-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    margin: 0 auto 0.4rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #e2e8f0;
+    color: #64748b;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.order-timeline-step.done .order-timeline-dot {
+    background: #16a34a;
+    color: #fff;
+}
+
+.order-timeline-step.current .order-timeline-dot {
+    background: #4f46e5;
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.2);
+}
+
+.ecom-loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.78);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 140px;
+}
+
+.js-qty-input::-webkit-outer-spin-button,
+.js-qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.js-qty-input {
+    -moz-appearance: textfield;
+    min-width: 44px;
+}
+
+@media (max-width: 767.98px) {
+    .order-timeline {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .order-timeline-step {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        text-align: left;
+    }
+
+    .order-timeline-dot {
+        margin: 0;
+    }
+}

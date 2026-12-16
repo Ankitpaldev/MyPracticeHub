@@ -1,0 +1,201 @@
+@model ProjectIndexViewModel
+@{
+    ViewData["Title"] = "Practice Projects";
+    var f = Model.Filter;
+    var paged = Model.Projects;
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Practice Projects</h3>
+        <p class="text-muted mb-0 small">Browse, filter, and track your ASP.NET Core practice builds</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> Create Practice Project
+    </a>
+</div>
+
+<!-- Search & Filters -->
+<div class="hub-card p-3 mb-4">
+    <form asp-action="Index" method="get" class="row g-2 align-items-end">
+        <div class="col-md-6 col-xl-3">
+            <label class="form-label small fw-semibold mb-1">Search</label>
+            <input type="text" name="Search" value="@f.Search" class="form-control form-control-sm"
+                   placeholder="Name, description, or tech..." />
+        </div>
+        <div class="col-md-6 col-xl-2">
+            <label class="form-label small fw-semibold mb-1">Category</label>
+            <select name="CategoryId" class="form-select form-select-sm" asp-items="Model.Categories">
+                <option value="">All Categories</option>
+            </select>
+        </div>
+        <div class="col-md-4 col-xl-2">
+            <label class="form-label small fw-semibold mb-1">Difficulty</label>
+            <select name="Difficulty" class="form-select form-select-sm">
+                <option value="">All Levels</option>
+                @foreach (var level in Enum.GetValues<DifficultyLevel>())
+                {
+                    <option value="@level" selected="@(f.Difficulty == level)">@level</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4 col-xl-2">
+            <label class="form-label small fw-semibold mb-1">Status</label>
+            <select name="Status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                @foreach (var status in Enum.GetValues<ProjectStatus>())
+                {
+                    <option value="@status" selected="@(f.Status == status)">@status</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4 col-xl-2">
+            <label class="form-label small fw-semibold mb-1">Sort</label>
+            <div class="input-group input-group-sm">
+                <select name="SortBy" class="form-select" title="Sort by">
+                    <option value="UpdatedAt" selected="@(f.SortBy == "UpdatedAt")">Recent</option>
+                    <option value="Name" selected="@(f.SortBy == "Name")">Name</option>
+                    <option value="ProgressPercentage" selected="@(f.SortBy == "ProgressPercentage")">Progress</option>
+                    <option value="DifficultyLevel" selected="@(f.SortBy == "DifficultyLevel")">Difficulty</option>
+                </select>
+                <select name="SortDirection" class="form-select" style="max-width: 78px;" title="Direction">
+                    <option value="desc" selected="@(f.SortDirection == "desc")">Desc</option>
+                    <option value="asc" selected="@(f.SortDirection == "asc")">Asc</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-12 col-xl-1 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1" title="Apply Filters">
+                <i class="bi bi-funnel"></i>
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm" title="Reset">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+@if (!paged.Items.Any())
+{
+    <div class="hub-card p-5 text-center">
+        <i class="bi bi-kanban fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No matching practice projects found</h5>
+        <p class="text-muted">Try adjusting your filters or create a new practice project.</p>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Create Project
+        </a>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        @foreach (var item in paged.Items)
+        {
+            var statusClass = item.Status switch
+            {
+                ProjectStatus.Completed => "bg-success-subtle text-success",
+                ProjectStatus.InProgress => "bg-primary-subtle text-primary",
+                _ => "bg-secondary-subtle text-secondary"
+            };
+            var diffClass = item.DifficultyLevel switch
+            {
+                DifficultyLevel.Beginner => "text-success",
+                DifficultyLevel.Intermediate => "text-primary",
+                DifficultyLevel.Advanced => "text-warning",
+                _ => "text-danger"
+            };
+
+            <div class="col-md-6 col-xl-4">
+                <div class="hub-card p-4 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <span class="badge text-white" style="background-color: @item.CategoryColor;">
+                            <i class="bi @item.CategoryIcon me-1"></i>@item.CategoryName
+                        </span>
+                        <span class="badge @statusClass">@item.Status</span>
+                    </div>
+
+                    <h5 class="fw-bold mb-1">
+                        <a asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none text-dark">
+                            @item.Name
+                        </a>
+                    </h5>
+                    <p class="text-muted small mb-3 flex-grow-1">
+                        @(item.Description.Length > 130 ? item.Description[..130] + "..." : item.Description)
+                    </p>
+
+                    @if (item.Technologies.Any())
+                    {
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            @foreach (var tech in item.Technologies.Take(5))
+                            {
+                                <span class="badge bg-light text-dark border">@tech</span>
+                            }
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold @diffClass">@item.DifficultyLevel</span>
+                            <span class="text-muted">@item.ProgressPercentage% complete</span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar" style="width: @item.ProgressPercentage%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                        <span class="text-muted">
+                            <i class="bi bi-journal-text me-1"></i>@item.NotesCount @(item.NotesCount == 1 ? "note" : "notes")
+                        </span>
+                        <div class="d-flex gap-2">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary py-0 px-2">Details</a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary py-0 px-2">Edit</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Pagination -->
+    @if (paged.TotalPages > 1)
+    {
+        <nav aria-label="Projects pagination">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(paged.HasPreviousPage ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index"
+                       asp-route-Search="@f.Search"
+                       asp-route-CategoryId="@f.CategoryId"
+                       asp-route-Difficulty="@f.Difficulty"
+                       asp-route-Status="@f.Status"
+                       asp-route-SortBy="@f.SortBy"
+                       asp-route-SortDirection="@f.SortDirection"
+                       asp-route-PageNumber="@(paged.PageNumber - 1)">Previous</a>
+                </li>
+                @for (int i = 1; i <= paged.TotalPages; i++)
+                {
+                    <li class="page-item @(i == paged.PageNumber ? "active" : "")">
+                        <a class="page-link" asp-action="Index"
+                           asp-route-Search="@f.Search"
+                           asp-route-CategoryId="@f.CategoryId"
+                           asp-route-Difficulty="@f.Difficulty"
+                           asp-route-Status="@f.Status"
+                           asp-route-SortBy="@f.SortBy"
+                           asp-route-SortDirection="@f.SortDirection"
+                           asp-route-PageNumber="@i">@i</a>
+                    </li>
+                }
+                <li class="page-item @(paged.HasNextPage ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index"
+                       asp-route-Search="@f.Search"
+                       asp-route-CategoryId="@f.CategoryId"
+                       asp-route-Difficulty="@f.Difficulty"
+                       asp-route-Status="@f.Status"
+                       asp-route-SortBy="@f.SortBy"
+                       asp-route-SortDirection="@f.SortDirection"
+                       asp-route-PageNumber="@(paged.PageNumber + 1)">Next</a>
+                </li>
+            </ul>
+        </nav>
+    }
+}

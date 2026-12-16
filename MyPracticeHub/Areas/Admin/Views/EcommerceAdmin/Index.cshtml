@@ -1,0 +1,160 @@
+@model AdminEcommerceDashboardDto
+@{
+    ViewData["Title"] = "Store Admin Dashboard";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">E-Commerce Admin Dashboard</h2>
+        <p class="text-muted mb-0 small">Monitor store revenue, order pipeline, low-stock alerts, and payment transactions</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Products" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-box-seam me-1"></i> Manage Products
+        </a>
+        <a asp-action="Orders" class="btn btn-primary btn-sm">
+            <i class="bi bi-receipt me-1"></i> Manage Orders
+        </a>
+    </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="hub-card p-3 h-100">
+            <div class="text-muted small fw-semibold">Total Revenue</div>
+            <div class="fs-2 fw-bold text-success mt-1">$@Model.TotalRevenue.ToString("N2")</div>
+            <small class="text-muted">Paid &amp; active orders</small>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="hub-card p-3 h-100">
+            <div class="text-muted small fw-semibold">Total Orders</div>
+            <div class="fs-2 fw-bold text-primary mt-1">@Model.TotalOrders</div>
+            <small class="text-muted">@Model.PendingOrders pending &bull; @Model.ProcessingOrders active &bull; @Model.DeliveredOrders delivered</small>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="hub-card p-3 h-100">
+            <div class="text-muted small fw-semibold">Catalog Products</div>
+            <div class="fs-2 fw-bold mt-1">@Model.TotalProducts</div>
+            <small class="text-muted">@Model.LowStockProducts.Count low-stock alerts (&le; 5)</small>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="hub-card p-3 h-100">
+            <div class="text-muted small fw-semibold">Purchasing Customers</div>
+            <div class="fs-2 fw-bold text-info mt-1">@Model.TotalCustomers</div>
+            <small class="text-muted">Unique customer accounts</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="hub-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Recent Orders</h5>
+                <a asp-action="Orders" class="small text-decoration-none">View all</a>
+            </div>
+            @if (!Model.RecentOrders.Any())
+            {
+                <p class="text-muted small mb-0">No orders placed yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm align-middle mb-0">
+                        <thead class="table-light small text-uppercase text-muted">
+                            <tr>
+                                <th>Order #</th>
+                                <th>Customer</th>
+                                <th>Total</th>
+                                <th>Payment</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var o in Model.RecentOrders)
+                            {
+                                <tr>
+                                    <td><a asp-area="" asp-controller="Order" asp-action="Details" asp-route-id="@o.OrderId" class="fw-semibold text-decoration-none">@o.OrderNumber</a></td>
+                                    <td>@o.CustomerName</td>
+                                    <td class="fw-semibold">$@o.TotalAmount.ToString("N2")</td>
+                                    <td><span class="badge bg-light text-dark border">@o.PaymentStatus</span></td>
+                                    <td><span class="badge bg-primary-subtle text-primary">@o.OrderStatus</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="hub-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Low Stock Products (&le; 5)</h5>
+                <a asp-action="Products" class="small text-decoration-none">Restock</a>
+            </div>
+            @if (!Model.LowStockProducts.Any())
+            {
+                <p class="text-muted small mb-0">All products are well stocked.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var p in Model.LowStockProducts)
+                    {
+                        <div class="d-flex justify-content-between align-items-center p-2 border rounded-3 bg-light">
+                            <div>
+                                <div class="fw-semibold small">@p.ProductName</div>
+                                <small class="text-muted">SKU: @p.SKU</small>
+                            </div>
+                            <span class="badge bg-danger-subtle text-danger">@p.StockQuantity left</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="hub-card p-4">
+    <h5 class="fw-bold mb-3">Recent Payment Transactions</h5>
+    @if (!Model.RecentTransactions.Any())
+    {
+        <p class="text-muted small mb-0">No payment transactions recorded yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light small text-uppercase text-muted">
+                    <tr>
+                        <th>Reference</th>
+                        <th>Order #</th>
+                        <th>Method</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.RecentTransactions)
+                    {
+                        <tr>
+                            <td><code>@t.TransactionReference</code></td>
+                            <td>@t.OrderNumber</td>
+                            <td>@t.PaymentMethod</td>
+                            <td class="fw-semibold">$@t.Amount.ToString("N2")</td>
+                            <td><span class="badge bg-light text-dark border">@t.PaymentStatus</span></td>
+                            <td class="small text-muted">@t.CreatedAt.ToString("MMM dd, yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

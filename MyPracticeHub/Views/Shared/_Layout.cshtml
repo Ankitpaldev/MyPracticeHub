@@ -1,0 +1,247 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MyPracticeHub</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="app-body">
+    @{
+        var isAuthenticated = User.Identity?.IsAuthenticated == true;
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+        var currentArea = ViewContext.RouteData.Values["area"]?.ToString() ?? string.Empty;
+    }
+
+    @if (isAuthenticated)
+    {
+        <div class="app-shell">
+            <!-- Sidebar Navigation -->
+            <aside id="appSidebar" class="app-sidebar">
+                <div class="sidebar-brand">
+                    <a asp-area="" asp-controller="Home" asp-action="Index" class="d-flex align-items-center gap-2 text-decoration-none text-white">
+                        <span class="brand-badge">
+                            <i class="bi bi-braces-asterisk"></i>
+                        </span>
+                        <div>
+                            <div class="fw-bold lh-sm">MyPracticeHub</div>
+                            <small class="text-secondary" style="font-size: 0.72rem;">ASP.NET Core Lab</small>
+                        </div>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-link text-light d-lg-none ms-auto" id="closeSidebarBtn" aria-label="Close sidebar">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <nav class="sidebar-nav">
+                    <div class="nav-section-label">Workspace</div>
+                    <a asp-area="" asp-controller="Home" asp-action="Index"
+                       class="sidebar-link @(currentController == "Home" && string.IsNullOrEmpty(currentArea) ? "active" : "")">
+                        <i class="bi bi-speedometer2"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a asp-area="" asp-controller="Projects" asp-action="Index"
+                       class="sidebar-link @(currentController == "Projects" && currentAction != "Create" ? "active" : "")">
+                        <i class="bi bi-kanban"></i>
+                        <span>Practice Projects</span>
+                    </a>
+                    <a asp-area="" asp-controller="Categories" asp-action="Index"
+                       class="sidebar-link @(currentController == "Categories" ? "active" : "")">
+                        <i class="bi bi-tags"></i>
+                        <span>Categories</span>
+                    </a>
+                    <a asp-area="" asp-controller="Employee" asp-action="Index"
+                       class="sidebar-link @(currentController == "Employee" ? "active" : "")">
+                        <i class="bi bi-people"></i>
+                        <span>Employee Management</span>
+                    </a>
+
+                    <div class="nav-section-label mt-3">E-Commerce</div>
+                    <a asp-area="" asp-controller="Shop" asp-action="Index"
+                       class="sidebar-link @(currentController == "Shop" ? "active" : "")">
+                        <i class="bi bi-shop"></i>
+                        <span>Shop</span>
+                    </a>
+                    <a asp-area="" asp-controller="Cart" asp-action="Index"
+                       class="sidebar-link @(currentController == "Cart" ? "active" : "")">
+                        <i class="bi bi-cart3"></i>
+                        <span>Shopping Cart</span>
+                    </a>
+                    <a asp-area="" asp-controller="Order" asp-action="Index"
+                       class="sidebar-link @(currentController == "Order" || currentController == "Checkout" ? "active" : "")">
+                        <i class="bi bi-receipt"></i>
+                        <span>My Orders</span>
+                    </a>
+
+                    <div class="nav-section-label mt-3">Quick Create</div>
+                    <a asp-area="" asp-controller="Projects" asp-action="Create"
+                       class="sidebar-link @(currentController == "Projects" && currentAction == "Create" ? "active" : "")">
+                        <i class="bi bi-plus-circle"></i>
+                        <span>New Practice Project</span>
+                    </a>
+
+                    <div class="nav-section-label mt-3">Developer Tools</div>
+                    <a href="/swagger" target="_blank" class="sidebar-link">
+                        <i class="bi bi-filetype-json"></i>
+                        <span>Swagger / OpenAPI</span>
+                        <i class="bi bi-box-arrow-up-right ms-auto small opacity-75"></i>
+                    </a>
+                    <a asp-area="" asp-controller="Account" asp-action="Profile"
+                       class="sidebar-link @(currentController == "Account" ? "active" : "")">
+                        <i class="bi bi-person-badge"></i>
+                        <span>Developer Profile</span>
+                    </a>
+
+                    @if (User.IsInRole(AppConstants.Roles.Admin))
+                    {
+                        <div class="nav-section-label mt-3">Administration</div>
+                        <a asp-area="Admin" asp-controller="Admin" asp-action="Index"
+                           class="sidebar-link @(currentArea == "Admin" && currentController == "Admin" ? "active" : "")">
+                            <i class="bi bi-shield-check"></i>
+                            <span>Admin Console</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="EcommerceAdmin" asp-action="Index"
+                           class="sidebar-link @(currentArea == "Admin" && currentController == "EcommerceAdmin" && currentAction == "Index" ? "active" : "")">
+                            <i class="bi bi-graph-up"></i>
+                            <span>Store Dashboard</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="EcommerceAdmin" asp-action="Products"
+                           class="sidebar-link @(currentArea == "Admin" && currentController == "EcommerceAdmin" && currentAction == "Products" ? "active" : "")">
+                            <i class="bi bi-box-seam"></i>
+                            <span>Manage Products</span>
+                        </a>
+                        <a asp-area="Admin" asp-controller="EcommerceAdmin" asp-action="Orders"
+                           class="sidebar-link @(currentArea == "Admin" && currentController == "EcommerceAdmin" && currentAction == "Orders" ? "active" : "")">
+                            <i class="bi bi-truck"></i>
+                            <span>Manage Orders</span>
+                        </a>
+                    }
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div class="small text-secondary mb-1">Architecture</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <span class="badge bg-dark border border-secondary">.NET 11</span>
+                        <span class="badge bg-dark border border-secondary">EF Core</span>
+                        <span class="badge bg-dark border border-secondary">JWT + Cookie</span>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="sidebar-backdrop d-lg-none" id="sidebarBackdrop"></div>
+
+            <!-- Main Content Area -->
+            <div class="app-main">
+                <!-- Top Navbar -->
+                <header class="app-topbar">
+                    <div class="d-flex align-items-center gap-3 flex-grow-1">
+                        <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none" id="openSidebarBtn" aria-label="Toggle navigation">
+                            <i class="bi bi-list fs-5"></i>
+                        </button>
+
+                        <form asp-area="" asp-controller="Projects" asp-action="Index" method="get" class="topbar-search d-none d-md-flex">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white border-end-0 text-muted">
+                                    <i class="bi bi-search"></i>
+                                </span>
+                                <input type="text" name="Search" class="form-control border-start-0"
+                                       placeholder="Search projects, categories, or technologies..." />
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <a asp-area="" asp-controller="Projects" asp-action="Create" class="btn btn-primary btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+                            <i class="bi bi-plus-lg"></i>
+                            <span>New Project</span>
+                        </a>
+
+                        <div class="dropdown">
+                            <button class="btn btn-light btn-sm border dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle text-primary"></i>
+                                <span class="d-none d-sm-inline">@User.Identity?.Name</span>
+                                @if (User.IsInRole(AppConstants.Roles.Admin))
+                                {
+                                    <span class="badge bg-primary-subtle text-primary">Admin</span>
+                                }
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li>
+                                    <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">
+                                        <i class="bi bi-person me-2"></i>Profile
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="/swagger" target="_blank">
+                                        <i class="bi bi-braces me-2"></i>API Explorer
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item text-danger">
+                                            <i class="bi bi-box-arrow-right me-2"></i>Sign Out
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Page Content -->
+                <main class="app-content">
+                    @if (TempData["SuccessMessage"] is string successMsg)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center shadow-sm" role="alert">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            <div>@successMsg</div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+                    @if (TempData["ErrorMessage"] is string errorMsg)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center shadow-sm" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            <div>@errorMsg</div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @RenderBody()
+                </main>
+
+                <footer class="app-footer">
+                    <span>MyPracticeHub &copy; 2026 &mdash; ASP.NET Core Full-Stack Practice Foundation</span>
+                    <span class="text-muted">Single-Project Modular Monolith (MVC + REST API)</span>
+                </footer>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="auth-shell">
+            @if (TempData["SuccessMessage"] is string authSuccess)
+            {
+                <div class="container pt-3" style="max-width: 520px;">
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        @authSuccess
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                </div>
+            }
+            @RenderBody()
+        </div>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

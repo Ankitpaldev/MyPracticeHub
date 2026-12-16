@@ -1,0 +1,23 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = $"Error {Model.StatusCode}";
+}
+
+<div class="container py-5" style="max-width: 560px;">
+    <div class="hub-card p-5 text-center">
+        <span class="badge bg-danger-subtle text-danger fs-6 px-3 py-2 mb-3">HTTP @Model.StatusCode</span>
+        <h3 class="fw-bold mb-2">Something went wrong</h3>
+        <p class="text-muted">@Model.Message</p>
+
+        @if (Model.ShowRequestId)
+        {
+            <p class="small text-muted">
+                <strong>Trace ID:</strong> <code>@Model.RequestId</code>
+            </p>
+        }
+
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary mt-2">
+            <i class="bi bi-house me-1"></i> Return to Dashboard
+        </a>
+    </div>
+</div>

@@ -1,0 +1,318 @@
+﻿@model DashboardViewModel
+@{
+    ViewData["Title"] = "Developer Dashboard";
+    var summary = Model.Summary;
+}
+
+<!-- Welcome Header & Quick Actions -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Welcome back, @Model.UserFullName</h2>
+        <p class="text-muted mb-0">
+            @(Model.IsAdmin ? "Viewing system-wide practice metrics across all developers." : "Track your ASP.NET Core practice projects, learning notes, and category mastery.")
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Projects" asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> New Practice Project
+        </a>
+        <a asp-controller="Categories" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-tags me-1"></i> Manage Categories
+        </a>
+        <a href="/swagger" target="_blank" class="btn btn-outline-dark">
+            <i class="bi bi-braces me-1"></i> Swagger API
+        </a>
+    </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="hub-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Total Projects</div>
+                    <div class="fs-2 fw-bold mt-1">@summary.TotalProjects</div>
+                    <small class="text-muted">Across @summary.TotalCategories categories</small>
+                </div>
+                <span class="kpi-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-kanban"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="hub-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Completed Projects</div>
+                    <div class="fs-2 fw-bold text-success mt-1">@summary.CompletedProjects</div>
+                    <small class="text-muted">@summary.CompletionRate% completion rate</small>
+                </div>
+                <span class="kpi-icon bg-success-subtle text-success">
+                    <i class="bi bi-check2-circle"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="hub-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Pending Projects</div>
+                    <div class="fs-2 fw-bold text-warning mt-1">@summary.PendingProjects</div>
+                    <small class="text-muted">@summary.InProgressProjects in progress &bull; @summary.NotStartedProjects queued</small>
+                </div>
+                <span class="kpi-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-hourglass-split"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="hub-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1 me-2">
+                    <div class="text-muted small fw-semibold">Learning Progress</div>
+                    <div class="fs-2 fw-bold text-info mt-1">@summary.OverallLearningProgress%</div>
+                    <div class="progress mt-2" style="height: 7px;">
+                        <div class="progress-bar bg-info" role="progressbar"
+                             style="width: @summary.OverallLearningProgress%;"
+                             aria-valuenow="@summary.OverallLearningProgress" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </div>
+                <span class="kpi-icon bg-info-subtle text-info">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Analytics & Recent Activities Row -->
+<div class="row g-4 mb-4">
+    <!-- Category Mastery & Progress -->
+    <div class="col-lg-7">
+        <div class="hub-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">Learning Progress by Category</h5>
+                    <small class="text-muted">Active categories with practice projects</small>
+                </div>
+                <a asp-controller="Categories" asp-action="Index" class="btn btn-sm btn-link text-decoration-none">
+                    View all (@summary.TotalCategories)
+                </a>
+            </div>
+
+            @{
+                var activeCategories = summary.CategoryBreakdown
+                    .Where(c => c.TotalProjects > 0)
+                    .OrderByDescending(c => c.TotalProjects)
+                    .ThenByDescending(c => c.AverageProgress)
+                    .Take(6)
+                    .ToList();
+            }
+
+            @if (!activeCategories.Any())
+            {
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-folder-plus fs-2 d-block mb-2"></i>
+                    No projects created yet. Start your first practice project to track category progress!
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var cat in activeCategories)
+                    {
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <a asp-controller="Projects" asp-action="Index" asp-route-CategoryId="@cat.CategoryId"
+                                   class="text-decoration-none text-dark fw-semibold d-flex align-items-center gap-2">
+                                    <i class="bi @cat.IconClass" style="color: @cat.ColorHex"></i>
+                                    <span>@cat.CategoryName</span>
+                                </a>
+                                <span class="small text-muted">
+                                    @cat.CompletedProjects/@cat.TotalProjects completed (@cat.AverageProgress%)
+                                </span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar" role="progressbar"
+                                     style="width: @cat.AverageProgress%; background-color: @cat.ColorHex;"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <hr class="my-4" />
+
+            <h6 class="fw-bold mb-3">Projects by Difficulty Level</h6>
+            <div class="row g-2">
+                @foreach (var diff in summary.DifficultyBreakdown)
+                {
+                    var badgeClass = diff.Difficulty switch
+                    {
+                        DifficultyLevel.Beginner => "bg-success-subtle text-success",
+                        DifficultyLevel.Intermediate => "bg-primary-subtle text-primary",
+                        DifficultyLevel.Advanced => "bg-warning-subtle text-warning",
+                        _ => "bg-danger-subtle text-danger"
+                    };
+                    <div class="col-6 col-sm-3">
+                        <a asp-controller="Projects" asp-action="Index" asp-route-Difficulty="@diff.Difficulty"
+                           class="d-block p-2 rounded-3 border text-decoration-none text-center bg-light">
+                            <span class="badge @badgeClass mb-1">@diff.Label</span>
+                            <div class="fs-5 fw-bold text-dark">@diff.Count</div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activities Feed -->
+    <div class="col-lg-5">
+        <div class="hub-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Recent Activities</h5>
+                <span class="badge bg-light text-secondary border">Live Audit</span>
+            </div>
+
+            @if (!summary.RecentActivities.Any())
+            {
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-clock-history fs-2 d-block mb-2"></i>
+                    No recent activity recorded yet.
+                </div>
+            }
+            else
+            {
+                <div class="mt-2">
+                    @foreach (var act in summary.RecentActivities)
+                    {
+                        <div class="timeline-item">
+                            <span class="timeline-dot"></span>
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    @if (act.PracticeProjectId.HasValue)
+                                    {
+                                        <a asp-controller="Projects" asp-action="Details" asp-route-id="@act.PracticeProjectId"
+                                           class="fw-semibold text-dark text-decoration-none">
+                                            @act.Title
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="fw-semibold text-dark">@act.Title</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(act.Description))
+                                    {
+                                        <div class="small text-muted">@act.Description</div>
+                                    }
+                                </div>
+                                <small class="text-muted text-nowrap">@act.CreatedAt.ToString("MMM dd, HH:mm")</small>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Recent Practice Projects & Categories Explorer -->
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="hub-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Recent Practice Projects</h5>
+                <a asp-controller="Projects" asp-action="Index" class="btn btn-sm btn-outline-primary">
+                    All Projects
+                </a>
+            </div>
+
+            @if (!summary.RecentProjects.Any())
+            {
+                <div class="text-center py-4 text-muted">
+                    No practice projects yet. <a asp-controller="Projects" asp-action="Create">Create one now</a>.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small text-uppercase text-muted">
+                            <tr>
+                                <th>Project</th>
+                                <th>Category</th>
+                                <th>Difficulty</th>
+                                <th>Status</th>
+                                <th style="width: 120px;">Progress</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in summary.RecentProjects)
+                            {
+                                var statusBadge = item.Status switch
+                                {
+                                    ProjectStatus.Completed => "bg-success-subtle text-success",
+                                    ProjectStatus.InProgress => "bg-primary-subtle text-primary",
+                                    _ => "bg-secondary-subtle text-secondary"
+                                };
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Projects" asp-action="Details" asp-route-id="@item.Id"
+                                           class="fw-semibold text-dark text-decoration-none">
+                                            @item.Name
+                                        </a>
+                                        <div class="small text-muted">
+                                            @string.Join(" • ", item.Technologies.Take(3))
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge text-white" style="background-color: @item.CategoryColor;">
+                                            <i class="bi @item.CategoryIcon me-1"></i>@item.CategoryName
+                                        </span>
+                                    </td>
+                                    <td><span class="small fw-semibold">@item.DifficultyLevel</span></td>
+                                    <td><span class="badge @statusBadge">@item.Status</span></td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height: 6px;">
+                                                <div class="progress-bar" style="width: @item.ProgressPercentage%;"></div>
+                                            </div>
+                                            <small class="text-muted">@item.ProgressPercentage%</small>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="hub-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Practice Categories</h5>
+                <a asp-controller="Categories" asp-action="Index" class="small text-decoration-none">Explore all</a>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var cat in summary.CategoryBreakdown.Take(12))
+                {
+                    <a asp-controller="Projects" asp-action="Index" asp-route-CategoryId="@cat.CategoryId"
+                       class="badge rounded-pill text-decoration-none border bg-light text-dark py-2 px-3">
+                        <i class="bi @cat.IconClass me-1" style="color: @cat.ColorHex;"></i>
+                        @cat.CategoryName
+                        <span class="ms-1 text-muted">(@cat.TotalProjects)</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

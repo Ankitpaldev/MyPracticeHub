@@ -1,0 +1,99 @@
+<div class="modal fade" id="employeeFormModal" tabindex="-1" aria-labelledby="employeeFormModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="employeeFormModalLabel">Add Employee</h5>
+                    <small class="text-muted" id="employeeFormSubtitle">Fill in employee details below</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="employeeForm" novalidate>
+                <div class="modal-body p-4">
+                    <input type="hidden" id="empId" value="" />
+
+                    <div id="employeeFormAlert" class="alert alert-danger d-none small" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="empFullName" class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="empFullName" name="FullName" maxlength="120" required
+                                   placeholder="e.g., Aarav Sharma" />
+                            <div class="invalid-feedback" id="errFullName"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="empEmail" class="form-label small fw-semibold">Email Address <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="empEmail" name="Email" maxlength="150" required
+                                   placeholder="e.g., aarav@practicehub.dev" />
+                            <div class="invalid-feedback" id="errEmail"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="empPhoneNumber" class="form-label small fw-semibold">Phone Number <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" id="empPhoneNumber" name="PhoneNumber" maxlength="20" required
+                                   placeholder="e.g., +91 98765-43210" />
+                            <div class="invalid-feedback" id="errPhoneNumber"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="empDepartment" class="form-label small fw-semibold">Department <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="empDepartment" name="Department" maxlength="80" required
+                                   list="departmentSuggestions" placeholder="e.g., Engineering" />
+                            <datalist id="departmentSuggestions">
+                                <option value="Engineering"></option>
+                                <option value="Product"></option>
+                                <option value="QA"></option>
+                                <option value="DevOps"></option>
+                                <option value="Human Resources"></option>
+                                <option value="Finance"></option>
+                            </datalist>
+                            <div class="invalid-feedback" id="errDepartment"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="empDesignation" class="form-label small fw-semibold">Designation <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="empDesignation" name="Designation" maxlength="100" required
+                                   placeholder="e.g., Senior .NET Developer" />
+                            <div class="invalid-feedback" id="errDesignation"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="empSalary" class="form-label small fw-semibold">Salary (Annual) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="empSalary" name="Salary" min="0" max="10000000" step="0.01" required
+                                       placeholder="e.g., 95000" />
+                                <div class="invalid-feedback" id="errSalary"></div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="empJoiningDate" class="form-label small fw-semibold">Joining Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="empJoiningDate" name="JoiningDate" required />
+                            <div class="invalid-feedback" id="errJoiningDate"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="empStatus" class="form-label small fw-semibold">Status <span class="text-danger">*</span></label>
+                            <select class="form-select" id="empStatus" name="Status" required>
+                                <option value="1">Active</option>
+                                <option value="2">On Leave</option>
+                                <option value="3">Inactive</option>
+                            </select>
+                            <div class="invalid-feedback" id="errStatus"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveEmployeeBtn">
+                        <span class="spinner-border spinner-border-sm d-none me-1" id="saveEmployeeSpinner" role="status" aria-hidden="true"></span>
+                        <i class="bi bi-check-lg me-1" id="saveEmployeeIcon"></i>
+                        <span id="saveEmployeeBtnText">Save Employee</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

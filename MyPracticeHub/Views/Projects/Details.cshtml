@@ -1,0 +1,206 @@
+@model ProjectDetailsViewModel
+@{
+    var p = Model.Project;
+    ViewData["Title"] = p.Name;
+    var statusBadge = p.Status switch
+    {
+        ProjectStatus.Completed => "bg-success-subtle text-success",
+        ProjectStatus.InProgress => "bg-primary-subtle text-primary",
+        _ => "bg-secondary-subtle text-secondary"
+    };
+}
+
+<!-- Header & Actions -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge text-white" style="background-color: @p.CategoryColor;">
+                <i class="bi @p.CategoryIcon me-1"></i>@p.CategoryName
+            </span>
+            <span class="badge @statusBadge">@p.Status</span>
+            <span class="badge bg-light text-dark border">@p.DifficultyLevel</span>
+        </div>
+        <h2 class="fw-bold mb-1">@p.Name</h2>
+        <small class="text-muted">Owner: @p.OwnerName &bull; Last updated @p.UpdatedAt.ToString("MMM dd, yyyy HH:mm") UTC</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-outline-primary">
+            <i class="bi bi-pencil me-1"></i> Edit
+        </a>
+        <form asp-action="Delete" asp-route-id="@p.Id" method="post" onsubmit="return confirm('Delete this practice project permanently?');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger">
+                <i class="bi bi-trash me-1"></i> Delete
+            </button>
+        </form>
+        <a asp-action="Index" class="btn btn-light border">Back</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Overview + Learning Notes -->
+    <div class="col-lg-8">
+        <div class="hub-card p-4 mb-4">
+            <h5 class="fw-bold mb-3">Project Overview</h5>
+            <p class="mb-3">@p.Description</p>
+
+            @if (!string.IsNullOrWhiteSpace(p.LearningNotes))
+            {
+                <div class="p-3 bg-light rounded-3 border mb-3">
+                    <div class="small fw-bold text-secondary mb-1">Summary Learning Notes</div>
+                    <div style="white-space: pre-line;">@p.LearningNotes</div>
+                </div>
+            }
+
+            <div class="row g-3 small">
+                <div class="col-sm-4">
+                    <span class="text-muted d-block">Start Date</span>
+                    <strong>@(p.StartDate?.ToString("MMM dd, yyyy") ?? "Not set")</strong>
+                </div>
+                <div class="col-sm-4">
+                    <span class="text-muted d-block">Target / Completion Date</span>
+                    <strong>@(p.EndDate?.ToString("MMM dd, yyyy") ?? "Not set")</strong>
+                </div>
+                <div class="col-sm-4">
+                    <span class="text-muted d-block">Links</span>
+                    <div class="d-flex gap-2">
+                        @if (!string.IsNullOrWhiteSpace(p.RepositoryUrl))
+                        {
+                            <a href="@p.RepositoryUrl" target="_blank" class="text-decoration-none"><i class="bi bi-github"></i> Repo</a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(p.DemoUrl))
+                        {
+                            <a href="@p.DemoUrl" target="_blank" class="text-decoration-none"><i class="bi bi-box-arrow-up-right"></i> Demo</a>
+                        }
+                        @if (string.IsNullOrWhiteSpace(p.RepositoryUrl) && string.IsNullOrWhiteSpace(p.DemoUrl))
+                        {
+                            <span class="text-muted">None</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Learning Notes Log -->
+        <div class="hub-card p-4">
+            <h5 class="fw-bold mb-3">Learning Notes & Takeaways (@p.Notes.Count)</h5>
+
+            <form asp-action="AddNote" asp-route-id="@p.Id" method="post" class="p-3 bg-light rounded-3 border mb-4">
+                @Html.AntiForgeryToken()
+                <div class="row g-2">
+                    <div class="col-md-8">
+                        <input name="NewNote.Title" class="form-control form-control-sm" placeholder="Note title (e.g., How AsNoTracking improved query speed)" required />
+                    </div>
+                    <div class="col-md-4">
+                        <select name="NewNote.NoteType" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<NoteType>()"></select>
+                    </div>
+                    <div class="col-12">
+                        <textarea name="NewNote.Content" rows="2" class="form-control form-control-sm" placeholder="Write your technical insight or code note..." required></textarea>
+                    </div>
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-journal-plus me-1"></i> Add Note
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            @if (!p.Notes.Any())
+            {
+                <p class="text-muted small mb-0">No detailed notes yet. Record takeaways as you implement this project!</p>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var note in p.Notes)
+                    {
+                        <div class="p-3 border rounded-3">
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <div>
+                                    <span class="badge bg-info-subtle text-info me-2">@note.NoteType</span>
+                                    <strong>@note.Title</strong>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <small class="text-muted">@note.CreatedAt.ToString("MMM dd, yyyy")</small>
+                                    <form asp-action="DeleteNote" asp-route-id="@p.Id" asp-route-noteId="@note.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete note">
+                                            <i class="bi bi-x-circle"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                            <p class="mb-0 small text-secondary" style="white-space: pre-line;">@note.Content</p>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Right Column: Progress Tracker & Technology Stack -->
+    <div class="col-lg-4">
+        <div class="hub-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Learning Progress</h6>
+            <div class="d-flex justify-content-between small mb-1">
+                <span>Completion</span>
+                <strong>@p.ProgressPercentage%</strong>
+            </div>
+            <div class="progress mb-3" style="height: 10px;">
+                <div class="progress-bar bg-success" style="width: @p.ProgressPercentage%;"></div>
+            </div>
+
+            <div class="small text-muted mb-2">Quick Status Update (AJAX):</div>
+            @Html.AntiForgeryToken()
+            <div class="d-grid gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary js-quick-status"
+                        data-project-id="@p.Id" data-status="1" data-progress="0">
+                    Mark Not Started (0%)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary js-quick-status"
+                        data-project-id="@p.Id" data-status="2" data-progress="50">
+                    Mark In Progress (50%)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-success js-quick-status"
+                        data-project-id="@p.Id" data-status="3" data-progress="100">
+                    Mark Completed (100%)
+                </button>
+            </div>
+        </div>
+
+        <div class="hub-card p-4">
+            <h6 class="fw-bold mb-3">Technology Stack (@p.Technologies.Count)</h6>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                @foreach (var tech in p.Technologies)
+                {
+                    <div class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 py-2 px-3 tech-badge">
+                        <span>@tech.Name @(string.IsNullOrEmpty(tech.Version) ? "" : $"v{tech.Version}")</span>
+                        <form asp-action="DeleteTechnology" asp-route-id="@p.Id" asp-route-techId="@tech.Id" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn-close" style="font-size: 0.55rem;" aria-label="Remove"></button>
+                        </form>
+                    </div>
+                }
+            </div>
+
+            <form asp-action="AddTechnology" asp-route-id="@p.Id" method="post" class="border-top pt-3">
+                @Html.AntiForgeryToken()
+                <div class="mb-2">
+                    <input name="NewTechnology.Name" class="form-control form-control-sm" placeholder="Add technology (e.g. Serilog)" required />
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <input name="NewTechnology.Version" class="form-control form-control-sm" placeholder="Version (opt)" />
+                    </div>
+                    <div class="col-6">
+                        <input name="NewTechnology.CategoryTag" class="form-control form-control-sm" placeholder="Layer (opt)" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                    <i class="bi bi-plus-circle me-1"></i> Add Technology
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

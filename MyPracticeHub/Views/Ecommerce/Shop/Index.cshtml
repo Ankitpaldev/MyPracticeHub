@@ -1,0 +1,166 @@
+@model ProductListViewModel
+@{
+    ViewData["Title"] = "Storefront Shop";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/ecommerce.css" asp-append-version="true" />
+}
+
+@Html.AntiForgeryToken()
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Developer Gear Store</h2>
+        <p class="text-muted mb-0 small">Browse curated developer hardware, books, and workspace essentials &bull; <span id="shopCountLabel">@Model.Products.TotalCount products</span></p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Order" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-receipt me-1"></i> My Orders
+        </a>
+        <a asp-controller="Cart" asp-action="Index" class="btn btn-primary position-relative">
+            <i class="bi bi-cart3 me-1"></i> Cart
+            <span class="badge bg-light text-primary ms-1 js-cart-count-badge">@Model.CartItemCount</span>
+        </a>
+    </div>
+</div>
+
+<!-- Category Pills -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <button type="button" class="btn btn-sm btn-primary js-category-chip" data-category-id="">All Categories</button>
+    @foreach (var cat in Model.Categories)
+    {
+        <button type="button" class="btn btn-sm btn-outline-secondary js-category-chip" data-category-id="@cat.Id">
+            @cat.Name <span class="ms-1 opacity-75">(@cat.ProductCount)</span>
+        </button>
+    }
+</div>
+
+<!-- Search, Price & Sort Bar -->
+<div class="hub-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6 col-xl-3">
+            <label for="shopSearch" class="form-label small fw-semibold mb-1">Search</label>
+            <input type="text" id="shopSearch" class="form-control form-control-sm" placeholder="Product name, SKU, keyword..." value="@Model.Filter.Search" />
+        </div>
+        <div class="col-md-6 col-xl-2">
+            <label for="shopCategory" class="form-label small fw-semibold mb-1">Category</label>
+            <select id="shopCategory" class="form-select form-select-sm">
+                <option value="">All Categories</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.Id" selected="@(Model.Filter.CategoryId == cat.Id)">@cat.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <label class="form-label small fw-semibold mb-1">Price Range ($)</label>
+            <div class="input-group input-group-sm">
+                <input type="number" id="shopMinPrice" class="form-control" placeholder="Min" min="0" />
+                <input type="number" id="shopMaxPrice" class="form-control" placeholder="Max" min="0" />
+                <button type="button" class="btn btn-outline-primary" id="shopApplyPriceBtn">Go</button>
+            </div>
+        </div>
+        <div class="col-md-4 col-xl-2">
+            <label for="shopSortBy" class="form-label small fw-semibold mb-1">Sort By</label>
+            <div class="input-group input-group-sm">
+                <select id="shopSortBy" class="form-select">
+                    <option value="CreatedDate">Newest</option>
+                    <option value="Price">Price</option>
+                    <option value="ProductName">Name</option>
+                </select>
+                <select id="shopSortDir" class="form-select" style="max-width: 78px;">
+                    <option value="desc">Desc</option>
+                    <option value="asc">Asc</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-2 col-xl-2 d-flex justify-content-between align-items-center gap-2">
+            <div class="form-check form-switch mb-1">
+                <input class="form-check-input" type="checkbox" id="shopInStockOnly" />
+                <label class="form-check-label small" for="shopInStockOnly">In stock</label>
+            </div>
+            <button type="button" id="shopResetBtn" class="btn btn-outline-secondary btn-sm" title="Reset Filters">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Product Grid -->
+<div class="position-relative">
+    <div id="shopLoadingOverlay" class="ecom-loading-overlay d-none rounded-4">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading products...</span>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4" id="shopProductsGrid">
+        @foreach (var p in Model.Products.Items)
+        {
+            var hasDiscount = p.DiscountPrice.HasValue && p.DiscountPrice.Value < p.Price;
+            <div class="col-sm-6 col-lg-4 col-xl-3">
+                <div class="hub-card shop-product-card h-100 d-flex flex-column">
+                    <a asp-action="Details" asp-route-id="@p.ProductId" class="shop-product-img-wrap text-decoration-none">
+                        <img src="@p.ImageUrl" alt="@p.ProductName" class="shop-product-img" />
+                        @if (hasDiscount)
+                        {
+                            <span class="badge bg-danger shop-discount-badge">-@p.DiscountPercentage%</span>
+                        }
+                    </a>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-primary fw-semibold">@p.CategoryName</small>
+                            @if (p.StockQuantity > 0)
+                            {
+                                <span class="badge bg-success-subtle text-success">@p.StockQuantity in stock</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger-subtle text-danger">Out of stock</span>
+                            }
+                        </div>
+                        <h6 class="fw-bold mb-1">
+                            <a asp-action="Details" asp-route-id="@p.ProductId" class="text-dark text-decoration-none">@p.ProductName</a>
+                        </h6>
+                        <p class="text-muted small mb-3 flex-grow-1">
+                            @(p.Description.Length > 85 ? p.Description[..85] + "..." : p.Description)
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <div>
+                                @if (hasDiscount)
+                                {
+                                    <span class="fs-5 fw-bold text-primary">$@p.DiscountPrice!.Value.ToString("N2")</span>
+                                    <small class="text-muted text-decoration-line-through ms-1">$@p.Price.ToString("N2")</small>
+                                }
+                                else
+                                {
+                                    <span class="fs-5 fw-bold text-dark">$@p.Price.ToString("N2")</span>
+                                }
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm js-add-to-cart"
+                                    data-product-id="@p.ProductId" @(p.StockQuantity <= 0 ? "disabled" : "")>
+                                <i class="bi bi-cart-plus me-1"></i>Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div id="shopEmptyState" class="hub-card p-5 text-center @(Model.Products.Items.Any() ? "d-none" : "")">
+        <i class="bi bi-bag-x fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No matching products found</h5>
+        <p class="text-muted small mb-0">Try clearing your search or price filters.</p>
+    </div>
+
+    <nav aria-label="Shop pagination">
+        <ul class="pagination justify-content-center" id="shopPagination"></ul>
+    </nav>
+</div>
+
+@section Scripts {
+    <script src="~/js/ecommerce-common.js" asp-append-version="true"></script>
+    <script src="~/js/shop.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,103 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Console";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Admin Console</h3>
+        <p class="text-muted mb-0 small">Role-protected system overview, user management, and category administration</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="hub-card p-3">
+            <div class="text-muted small fw-semibold">Registered Developers</div>
+            <div class="fs-2 fw-bold">@Model.TotalUsers</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="hub-card p-3">
+            <div class="text-muted small fw-semibold">Total Practice Projects</div>
+            <div class="fs-2 fw-bold text-primary">@Model.TotalProjects</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="hub-card p-3">
+            <div class="text-muted small fw-semibold">Completed Projects</div>
+            <div class="fs-2 fw-bold text-success">@Model.CompletedProjects</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="hub-card p-3">
+            <div class="text-muted small fw-semibold">Active Categories</div>
+            <div class="fs-2 fw-bold text-info">@Model.TotalCategories</div>
+        </div>
+    </div>
+</div>
+
+<div class="hub-card p-4">
+    <h5 class="fw-bold mb-3">User Accounts & Role Management</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase text-muted">
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Projects</th>
+                    <th>Roles</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model.Users)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@user.FullName</div>
+                            <small class="text-muted">@user.JobTitle</small>
+                        </td>
+                        <td>@user.Email</td>
+                        <td><span class="badge bg-light text-dark border">@user.ProjectCount</span></td>
+                        <td>
+                            @foreach (var role in user.Roles)
+                            {
+                                <span class="badge @(role == AppConstants.Roles.Admin ? "bg-primary" : "bg-secondary")">@role</span>
+                            }
+                        </td>
+                        <td>
+                            @if (user.IsActive)
+                            {
+                                <span class="badge bg-success-subtle text-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger-subtle text-danger">Inactive</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                <form asp-area="Admin" asp-controller="Admin" asp-action="ToggleAdminRole" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@user.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                                        Toggle Admin
+                                    </button>
+                                </form>
+                                <form asp-area="Admin" asp-controller="Admin" asp-action="ToggleUserActive" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@user.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">
+                                        @(user.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

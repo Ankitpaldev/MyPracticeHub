@@ -1,0 +1,94 @@
+<div class="modal fade" id="employeeDetailsModal" tabindex="-1" aria-labelledby="employeeDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="emp-avatar-lg" id="detailAvatar">--</div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="employeeDetailsModalLabel">Employee Details</h5>
+                        <small class="text-muted" id="detailDesignation">Loading...</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="detailsLoading" class="text-center py-4 d-none">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+
+                <div id="detailsContent">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <div class="emp-detail-box">
+                                <span class="emp-detail-label">Employee ID</span>
+                                <span class="emp-detail-value" id="detailId">-</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="emp-detail-box">
+                                <span class="emp-detail-label">Status</span>
+                                <span id="detailStatusBadge">-</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="emp-detail-box">
+                                <span class="emp-detail-label">Full Name</span>
+                                <span class="emp-detail-value" id="detailFullName">-</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="emp-detail-box">
+                                <span class="emp-detail-label">Email Address</span>
+                                <span class="emp-detail-value" id="detailEmail">-</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="emp-detail-box">
+                                <span class="emp-detail-label">Phone Number</span>
+                                <span class="emp-detail-value" id="detailPhone">-</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="emp-detail-box">
+                                <span class="emp-detail-label">Department</span>
+                                <span class="emp-detail-value" id="detailDepartment">-</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="emp-detail-box">
+                                <span class="emp-detail-label">Salary (Annual)</span>
+                                <span class="emp-detail-value fw-bold text-success" id="detailSalary">-</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="emp-detail-box">
+                                <span class="emp-detail-label">Joining Date</span>
+                                <span class="emp-detail-value" id="detailJoiningDate">-</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="emp-detail-box">
+                                <span class="emp-detail-label">Created At</span>
+                                <span class="emp-detail-value text-muted small" id="detailCreatedAt">-</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="emp-detail-box">
+                                <span class="emp-detail-label">Last Updated</span>
+                                <span class="emp-detail-value text-muted small" id="detailUpdatedAt">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top px-4 py-3">
+                <button type="button" class="btn btn-outline-primary" id="detailsEditBtn">
+                    <i class="bi bi-pencil me-1"></i> Edit Employee
+                </button>
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>

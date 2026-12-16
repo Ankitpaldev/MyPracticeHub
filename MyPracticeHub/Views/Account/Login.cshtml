@@ -1,0 +1,78 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<div class="container" style="max-width: 460px;">
+    <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <span class="brand-badge mb-3" style="width:48px;height:48px;font-size:1.4rem;">
+                    <i class="bi bi-braces-asterisk"></i>
+                </span>
+                <h3 class="fw-bold mb-1">MyPracticeHub</h3>
+                <p class="text-muted small mb-0">Sign in to your ASP.NET Core developer workspace</p>
+            </div>
+
+            <form asp-action="Login" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label fw-semibold small"></label>
+                    <input asp-for="Email" class="form-control" placeholder="developer@practicehub.dev" autofocus />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label fw-semibold small"></label>
+                    <input asp-for="Password" class="form-control" placeholder="Enter your password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="form-check">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label small"></label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                </button>
+            </form>
+
+            <div class="mt-4 p-3 bg-light rounded-3 border">
+                <div class="small fw-semibold text-secondary mb-2">Demo Accounts (Seeded)</div>
+                <div class="d-flex flex-column gap-1 small">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span><strong>Developer:</strong> developer@practicehub.dev / User@123</span>
+                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
+                                onclick="fillLogin('developer@practicehub.dev','User@123')">Fill</button>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span><strong>Admin:</strong> admin@practicehub.dev / Admin@123</span>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2"
+                                onclick="fillLogin('admin@practicehub.dev','Admin@123')">Fill</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-4 small">
+                New to MyPracticeHub?
+                <a asp-action="Register" class="fw-semibold text-decoration-none">Create an account</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function fillLogin(email, password) {
+            document.getElementById("Email").value = email;
+            document.getElementById("Password").value = password;
+        }
+    </script>
+}

@@ -1,0 +1,225 @@
+@{
+    ViewData["Title"] = "Employee Management";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/employee.css" asp-append-version="true" />
+}
+
+@Html.AntiForgeryToken()
+
+<!-- Page Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Employee Management</h2>
+        <p class="text-muted mb-0 small">Manage employee records, departments, compensation, and status via live REST API + jQuery AJAX</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="refreshEmployeesBtn" title="Refresh list">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+        <button type="button" class="btn btn-primary" id="addEmployeeBtn">
+            <i class="bi bi-person-plus-fill me-1"></i> Add Employee
+        </button>
+    </div>
+</div>
+
+<!-- Summary KPI Tiles -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="hub-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Total Employees</div>
+                    <div class="fs-2 fw-bold mt-1" id="empTotalCount">0</div>
+                </div>
+                <span class="kpi-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-people-fill"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="hub-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Active</div>
+                    <div class="fs-2 fw-bold text-success mt-1" id="empActiveCount">0</div>
+                </div>
+                <span class="kpi-icon bg-success-subtle text-success">
+                    <i class="bi bi-person-check-fill"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="hub-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">On Leave</div>
+                    <div class="fs-2 fw-bold text-warning mt-1" id="empOnLeaveCount">0</div>
+                </div>
+                <span class="kpi-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-calendar2-week"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="hub-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Inactive</div>
+                    <div class="fs-2 fw-bold text-secondary mt-1" id="empInactiveCount">0</div>
+                </div>
+                <span class="kpi-icon bg-secondary-subtle text-secondary">
+                    <i class="bi bi-person-dash-fill"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search, Filters & Sorting Bar -->
+<div class="hub-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6 col-xl-3">
+            <label for="filterSearch" class="form-label small fw-semibold mb-1">Search</label>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="filterSearch" class="form-control" placeholder="Name, email, or designation..." />
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-2">
+            <label for="filterDepartment" class="form-label small fw-semibold mb-1">Department</label>
+            <select id="filterDepartment" class="form-select form-select-sm">
+                <option value="">All Departments</option>
+            </select>
+        </div>
+
+        <div class="col-md-4 col-xl-2">
+            <label for="filterStatus" class="form-label small fw-semibold mb-1">Status</label>
+            <select id="filterStatus" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                <option value="1">Active</option>
+                <option value="2">On Leave</option>
+                <option value="3">Inactive</option>
+            </select>
+        </div>
+
+        <div class="col-md-5 col-xl-3">
+            <label for="filterSortBy" class="form-label small fw-semibold mb-1">Sort By</label>
+            <div class="input-group input-group-sm">
+                <select id="filterSortBy" class="form-select">
+                    <option value="Id">Employee ID</option>
+                    <option value="FullName">Full Name</option>
+                    <option value="Department">Department</option>
+                    <option value="Salary">Salary</option>
+                    <option value="JoiningDate">Joining Date</option>
+                    <option value="Status">Status</option>
+                </select>
+                <select id="filterSortDir" class="form-select" style="max-width: 82px;">
+                    <option value="desc">Desc</option>
+                    <option value="asc">Asc</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-xl-2 d-flex gap-2 align-items-end">
+            <div class="flex-grow-1">
+                <label for="filterPageSize" class="form-label small fw-semibold mb-1">Rows</label>
+                <select id="filterPageSize" class="form-select form-select-sm">
+                    <option value="5">5</option>
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                </select>
+            </div>
+            <button type="button" id="resetFiltersBtn" class="btn btn-outline-secondary btn-sm" title="Reset Filters">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Employee Table Card -->
+<div class="hub-card overflow-hidden position-relative">
+    <div id="tableLoadingOverlay" class="emp-loading-overlay d-none">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading employees...</span>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="employeeTable">
+            <thead class="table-light small text-uppercase text-muted">
+                <tr>
+                    <th>ID</th>
+                    <th>Employee</th>
+                    <th>Phone</th>
+                    <th>Department</th>
+                    <th>Designation</th>
+                    <th>Salary</th>
+                    <th>Joined</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="employeeTableBody"></tbody>
+        </table>
+    </div>
+
+    <div id="employeeEmptyState" class="text-center p-5 d-none">
+        <i class="bi bi-people fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No employees found</h5>
+        <p class="text-muted small mb-3">Try adjusting your search/filter criteria or add a new employee record.</p>
+        <button type="button" class="btn btn-primary btn-sm" id="emptyAddEmployeeBtn">
+            <i class="bi bi-person-plus me-1"></i> Add Employee
+        </button>
+    </div>
+
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 px-3 py-3 border-top bg-light" id="paginationBar">
+        <small class="text-muted" id="paginationInfo">Showing 0 employees</small>
+        <nav aria-label="Employee pagination">
+            <ul class="pagination pagination-sm mb-0" id="employeePagination"></ul>
+        </nav>
+    </div>
+</div>
+
+<!-- Modals -->
+<partial name="_EmployeeForm" />
+<partial name="_EmployeeDetails" />
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteEmployeeModal" tabindex="-1" aria-labelledby="deleteEmployeeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h5 class="modal-title fw-bold text-danger mb-0" id="deleteEmployeeModalLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Deletion
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-1">Are you sure you want to permanently delete employee <strong id="deleteEmployeeName"></strong>?</p>
+                <small class="text-muted">This action removes the record from SQL Server and cannot be undone.</small>
+                <input type="hidden" id="deleteEmployeeId" value="" />
+            </div>
+            <div class="modal-footer border-top px-4 py-3">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteEmployeeBtn">
+                    <span class="spinner-border spinner-border-sm d-none me-1" id="deleteEmployeeSpinner" role="status" aria-hidden="true"></span>
+                    <i class="bi bi-trash me-1" id="deleteEmployeeIcon"></i> Delete Employee
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="employeeToastContainer" style="z-index: 1080;"></div>
+
+@section Scripts {
+    <script src="~/js/employee.js" asp-append-version="true"></script>
+}

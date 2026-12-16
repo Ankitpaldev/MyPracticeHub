@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="MyPracticeHub.Tests/MyPracticeHub.Tests.csproj" />
+  <Project Path="MyPracticeHub/MyPracticeHub.csproj" />
+</Solution>

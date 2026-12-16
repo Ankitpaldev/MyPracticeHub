@@ -1,0 +1,109 @@
+@model CategoryIndexViewModel
+@{
+    ViewData["Title"] = "Practice Categories";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Practice Categories</h3>
+        <p class="text-muted mb-0 small">18 core ASP.NET Core practice tracks plus your custom learning categories</p>
+    </div>
+    <form asp-action="Index" method="get" class="d-flex gap-2">
+        <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="Filter categories..." />
+        <button type="submit" class="btn btn-outline-primary btn-sm">Filter</button>
+    </form>
+</div>
+
+<div class="row g-4">
+    <!-- Custom Category Form -->
+    <div class="col-lg-4">
+        <div class="hub-card p-4">
+            <h5 class="fw-bold mb-3">Add Custom Category</h5>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Category Name</label>
+                    <input name="NewCategory.Name" class="form-control" placeholder="e.g., Minimal APIs & gRPC" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <textarea name="NewCategory.Description" rows="3" class="form-control" placeholder="What skills will you practice here?"></textarea>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-8">
+                        <label class="form-label small fw-semibold">Bootstrap Icon</label>
+                        <input name="NewCategory.IconClass" value="bi-code-slash" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Color</label>
+                        <input name="NewCategory.ColorHex" type="color" value="#0ea5e9" class="form-control form-control-color w-100" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-plus-circle me-1"></i> Add Custom Category
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Categories List -->
+    <div class="col-lg-8">
+        @if (Model.CustomCategories.Any())
+        {
+            <h5 class="fw-bold mb-3">Custom Categories (@Model.CustomCategories.Count)</h5>
+            <div class="row g-3 mb-4">
+                @foreach (var cat in Model.CustomCategories)
+                {
+                    <div class="col-md-6">
+                        <div class="hub-card p-3 h-100 d-flex align-items-start gap-3">
+                            <span class="category-pill-icon" style="background-color: @cat.ColorHex;">
+                                <i class="bi @cat.IconClass"></i>
+                            </span>
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <a asp-controller="Projects" asp-action="Index" asp-route-CategoryId="@cat.Id"
+                                       class="fw-bold text-dark text-decoration-none">@cat.Name</a>
+                                    <form asp-action="Delete" asp-route-id="@cat.Id" method="post"
+                                          onsubmit="return confirm('Delete custom category?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                                <p class="small text-muted mb-2">@(cat.Description ?? "Custom learning track")</p>
+                                <span class="badge bg-light text-dark border">@cat.ProjectCount projects</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        <h5 class="fw-bold mb-3">Core ASP.NET Core Curriculum (@Model.PredefinedCategories.Count)</h5>
+        <div class="row g-3">
+            @foreach (var cat in Model.PredefinedCategories)
+            {
+                <div class="col-md-6">
+                    <div class="hub-card p-3 h-100 d-flex align-items-start gap-3">
+                        <span class="category-pill-icon" style="background-color: @cat.ColorHex;">
+                            <i class="bi @cat.IconClass"></i>
+                        </span>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <a asp-controller="Projects" asp-action="Index" asp-route-CategoryId="@cat.Id"
+                                   class="fw-bold text-dark text-decoration-none">@cat.Name</a>
+                                <span class="badge bg-light text-dark border">@cat.ProjectCount</span>
+                            </div>
+                            <p class="small text-muted mb-2">@cat.Description</p>
+                            <a asp-controller="Projects" asp-action="Create" asp-route-categoryId="@cat.Id"
+                               class="small text-decoration-none">
+                                <i class="bi bi-plus-lg me-1"></i>Practice this topic
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

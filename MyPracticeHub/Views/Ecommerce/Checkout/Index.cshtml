@@ -1,0 +1,251 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Checkout";
+    var cart = Model.Cart;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/ecommerce.css" asp-append-version="true" />
+}
+
+@Html.AntiForgeryToken()
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Checkout</h2>
+        <p class="text-muted mb-0 small">Complete the 5-step guided checkout workflow</p>
+    </div>
+    <a asp-controller="Cart" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Cart
+    </a>
+</div>
+
+<!-- Step Pills -->
+<ul class="nav nav-pills nav-fill gap-2 mb-4 checkout-step-pills">
+    <li class="nav-item"><span class="nav-link active" data-step="1">1. Cart Review</span></li>
+    <li class="nav-item"><span class="nav-link" data-step="2">2. Customer Info</span></li>
+    <li class="nav-item"><span class="nav-link" data-step="3">3. Shipping Address</span></li>
+    <li class="nav-item"><span class="nav-link" data-step="4">4. Order Summary</span></li>
+    <li class="nav-item"><span class="nav-link" data-step="5">5. Payment</span></li>
+</ul>
+
+<div id="checkoutErrorAlert" class="alert alert-danger d-none mb-3" role="alert"></div>
+
+<form id="checkoutForm" novalidate>
+    <input type="hidden" id="chkIdempotencyKey" value="@Model.IdempotencyKey" />
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- Step 1: Cart Review -->
+            <div class="hub-card p-4 checkout-step-pane" id="checkoutStep1">
+                <h5 class="fw-bold mb-3">Step 1: Review Cart Items</h5>
+                <div class="table-responsive mb-3">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light small text-uppercase text-muted">
+                            <tr>
+                                <th>Product</th>
+                                <th>Unit</th>
+                                <th>Qty</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in cart.Items)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@item.ProductName</div>
+                                        <small class="text-muted">SKU: @item.SKU</small>
+                                    </td>
+                                    <td>$@item.EffectiveUnitPrice.ToString("N2")</td>
+                                    <td>@item.Quantity</td>
+                                    <td class="text-end fw-bold">$@item.LineTotal.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-end">
+                    <button type="button" class="btn btn-primary js-next-step" data-next="2">
+                        Continue to Customer Info <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Customer Information -->
+            <div class="hub-card p-4 checkout-step-pane d-none" id="checkoutStep2">
+                <h5 class="fw-bold mb-3">Step 2: Customer Information</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-12">
+                        <label for="chkFullName" class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" id="chkFullName" class="form-control" value="@Model.FullName" required />
+                        <div class="invalid-feedback">Full name is required.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="chkEmail" class="form-label small fw-semibold">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" id="chkEmail" class="form-control" value="@Model.Email" required />
+                        <div class="invalid-feedback">Please enter a valid email.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="chkPhoneNumber" class="form-label small fw-semibold">Phone Number <span class="text-danger">*</span></label>
+                        <input type="tel" id="chkPhoneNumber" class="form-control" value="@Model.PhoneNumber" placeholder="+1 555-010-2020" required />
+                        <div class="invalid-feedback">Please enter a valid phone number.</div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-light border js-prev-step" data-prev="1">Back</button>
+                    <button type="button" class="btn btn-primary js-next-step" data-next="3">
+                        Continue to Shipping Address <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3: Shipping Address -->
+            <div class="hub-card p-4 checkout-step-pane d-none" id="checkoutStep3">
+                <h5 class="fw-bold mb-3">Step 3: Shipping Address</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-12">
+                        <label for="chkAddress1" class="form-label small fw-semibold">Address Line 1 <span class="text-danger">*</span></label>
+                        <input type="text" id="chkAddress1" class="form-control" placeholder="123 Developer Way" required />
+                        <div class="invalid-feedback">Address line 1 is required.</div>
+                    </div>
+                    <div class="col-12">
+                        <label for="chkAddress2" class="form-label small fw-semibold">Address Line 2 (Optional)</label>
+                        <input type="text" id="chkAddress2" class="form-control" placeholder="Suite / Apartment" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="chkCity" class="form-label small fw-semibold">City <span class="text-danger">*</span></label>
+                        <input type="text" id="chkCity" class="form-control" placeholder="Seattle" required />
+                        <div class="invalid-feedback">City is required.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="chkState" class="form-label small fw-semibold">State / Province <span class="text-danger">*</span></label>
+                        <input type="text" id="chkState" class="form-control" placeholder="WA" required />
+                        <div class="invalid-feedback">State is required.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="chkPostalCode" class="form-label small fw-semibold">Postal Code <span class="text-danger">*</span></label>
+                        <input type="text" id="chkPostalCode" class="form-control" placeholder="98101" required />
+                        <div class="invalid-feedback">Postal code is required.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="chkCountry" class="form-label small fw-semibold">Country <span class="text-danger">*</span></label>
+                        <input type="text" id="chkCountry" class="form-control" value="United States" required />
+                        <div class="invalid-feedback">Country is required.</div>
+                    </div>
+                    <div class="col-12">
+                        <label for="chkNotes" class="form-label small fw-semibold">Delivery Notes (Optional)</label>
+                        <input type="text" id="chkNotes" class="form-control" placeholder="Leave at front desk" />
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-light border js-prev-step" data-prev="2">Back</button>
+                    <button type="button" class="btn btn-primary js-next-step" data-next="4">
+                        Review Order Summary <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 4: Order Summary -->
+            <div class="hub-card p-4 checkout-step-pane d-none" id="checkoutStep4">
+                <h5 class="fw-bold mb-3">Step 4: Order Summary</h5>
+                <div class="p-3 bg-light rounded-3 border mb-3 small">
+                    <div class="mb-2"><strong>Customer:</strong> <span id="reviewCustomer">-</span></div>
+                    <div><strong>Shipping To:</strong> <span id="reviewAddress">-</span></div>
+                </div>
+                <ul class="list-group mb-4">
+                    @foreach (var item in cart.Items)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>@item.ProductName &times; @item.Quantity</span>
+                            <strong>$@item.LineTotal.ToString("N2")</strong>
+                        </li>
+                    }
+                </ul>
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-light border js-prev-step" data-prev="3">Back</button>
+                    <button type="button" class="btn btn-primary js-next-step" data-next="5">
+                        Continue to Payment <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 5: Payment Method -->
+            <div class="hub-card p-4 checkout-step-pane d-none" id="checkoutStep5">
+                <h5 class="fw-bold mb-3">Step 5: Payment Method</h5>
+                <p class="small text-muted">Practice sandbox: never enter real card numbers or sensitive payment credentials.</p>
+
+                <div class="d-flex flex-column gap-3 mb-4">
+                    <label class="p-3 border rounded-3 d-flex align-items-start gap-3 cursor-pointer">
+                        <input class="form-check-input mt-1" type="radio" name="PaymentMethod" value="1" checked />
+                        <div>
+                            <div class="fw-bold">Cash on Delivery (COD)</div>
+                            <small class="text-muted">Order is confirmed immediately and payment stays Pending until delivery.</small>
+                        </div>
+                    </label>
+
+                    <label class="p-3 border rounded-3 d-flex align-items-start gap-3 cursor-pointer">
+                        <input class="form-check-input mt-1" type="radio" name="PaymentMethod" value="2" />
+                        <div>
+                            <div class="fw-bold">Simulated Online Payment</div>
+                            <small class="text-muted">Simulates an instant online payment gateway transaction (success or declined).</small>
+                        </div>
+                    </label>
+
+                    <div id="simulatedPaymentOptions" class="p-3 bg-light rounded-3 border d-none">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkSimulateFailure" />
+                            <label class="form-check-label small fw-semibold text-danger" for="chkSimulateFailure">
+                                Simulate Payment Failure (Practice Testing)
+                            </label>
+                        </div>
+                        <small class="text-muted d-block mt-1">
+                            When enabled, payment fails cleanly without deducting product stock so you can test failed-payment handling and retry.
+                        </small>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-light border js-prev-step" data-prev="4">Back</button>
+                    <button type="submit" class="btn btn-success px-4 fw-semibold" id="placeOrderBtn">
+                        <span class="spinner-border spinner-border-sm d-none me-1" id="placeOrderSpinner" role="status"></span>
+                        <i class="bi bi-bag-check me-1"></i> Place Order ($@cart.GrandTotal.ToString("N2"))
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sticky Totals Sidebar -->
+        <div class="col-lg-4">
+            <div class="hub-card p-4">
+                <h5 class="fw-bold mb-3">Totals</h5>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">Subtotal (@cart.TotalItems items)</span>
+                    <span>$@cart.SubTotal.ToString("N2")</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">Discount</span>
+                    <span class="text-success">-$@cart.DiscountAmount.ToString("N2")</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">Shipping</span>
+                    <span>@(cart.ShippingAmount == 0 ? "Free" : "$" + cart.ShippingAmount.ToString("N2"))</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3 small">
+                    <span class="text-muted">Tax (8%)</span>
+                    <span>$@cart.TaxAmount.ToString("N2")</span>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-bold fs-5">Final Amount</span>
+                    <span class="fw-bold fs-4 text-primary">$@cart.GrandTotal.ToString("N2")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/ecommerce-common.js" asp-append-version="true"></script>
+    <script src="~/js/checkout.js" asp-append-version="true"></script>
+}
