@@ -26,6 +26,7 @@ try
     builder.Services.AddDatabaseServices(builder.Configuration);
     builder.Services.AddAuthenticationAndAuthorization(builder.Configuration);
     builder.Services.AddApplicationServices();
+    builder.Services.AddBackgroundJobServices(builder.Configuration);
     builder.Services.AddSwaggerDocumentation();
 
     // 3. Register FluentValidation validators

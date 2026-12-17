@@ -59,6 +59,11 @@
                         <i class="bi bi-people"></i>
                         <span>Employee Management</span>
                     </a>
+                    <a asp-area="" asp-controller="Jobs" asp-action="Index"
+                       class="sidebar-link @(currentController == "Jobs" ? "active" : "")">
+                        <i class="bi bi-cpu"></i>
+                        <span>Background Jobs</span>
+                    </a>
 
                     <div class="nav-section-label mt-3">E-Commerce</div>
                     <a asp-area="" asp-controller="Shop" asp-action="Index"

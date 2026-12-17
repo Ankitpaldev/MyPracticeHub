@@ -1,0 +1,432 @@
+@{
+    ViewData["Title"] = "Background Jobs";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/jobs.css" asp-append-version="true" />
+}
+
+@Html.AntiForgeryToken()
+
+<!-- Page Header -->
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Background Job Monitor</h2>
+        <p class="text-muted mb-0 small">
+            Monitor, submit, retry, and cancel asynchronous background jobs backed by SQL Server &amp; System.Threading.Channels
+        </p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-inline-flex align-items-center gap-2 px-3 py-1 bg-white border rounded-pill small">
+            <span class="live-pulse" id="liveRefreshDot"></span>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="autoRefreshToggle" checked />
+                <label class="form-check-label small fw-semibold" for="autoRefreshToggle">Auto-refresh (3s)</label>
+            </div>
+            <span class="text-muted border-start ps-2 d-none d-sm-inline" id="lastRefreshedText">Just now</span>
+        </div>
+
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="refreshJobsBtn" title="Refresh jobs now">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+
+        <button type="button" class="btn btn-primary btn-sm" id="openSubmitJobBtn">
+            <i class="bi bi-plus-circle me-1"></i> Submit Job
+        </button>
+    </div>
+</div>
+
+<!-- Error Banner (shown when API calls fail) -->
+<div id="jobsErrorBanner" class="alert alert-danger d-none align-items-center justify-content-between shadow-sm mb-4" role="alert">
+    <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+        <div>
+            <strong>Unable to load job data.</strong>
+            <span id="jobsErrorBannerMessage" class="ms-1 small"></span>
+        </div>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-danger" id="retryLoadJobsBtn">
+        <i class="bi bi-arrow-clockwise me-1"></i> Retry
+    </button>
+</div>
+
+<!-- 6 Summary KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="hub-card p-3 h-100 job-kpi-card active-filter" data-status-filter="">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Total Jobs</div>
+                    <div class="fs-3 fw-bold mt-1" id="kpiTotalCount">0</div>
+                </div>
+                <span class="kpi-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-layers-fill"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="hub-card p-3 h-100 job-kpi-card" data-status-filter="0">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Pending</div>
+                    <div class="fs-3 fw-bold text-warning mt-1" id="kpiPendingCount">0</div>
+                </div>
+                <span class="kpi-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-hourglass-split"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="hub-card p-3 h-100 job-kpi-card" data-status-filter="1">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Processing</div>
+                    <div class="fs-3 fw-bold text-info mt-1" id="kpiProcessingCount">0</div>
+                </div>
+                <span class="kpi-icon bg-info-subtle text-info">
+                    <i class="bi bi-cpu-fill"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="hub-card p-3 h-100 job-kpi-card" data-status-filter="2">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Completed</div>
+                    <div class="fs-3 fw-bold text-success mt-1" id="kpiCompletedCount">0</div>
+                </div>
+                <span class="kpi-icon bg-success-subtle text-success">
+                    <i class="bi bi-check-circle-fill"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="hub-card p-3 h-100 job-kpi-card" data-status-filter="3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Failed</div>
+                    <div class="fs-3 fw-bold text-danger mt-1" id="kpiFailedCount">0</div>
+                </div>
+                <span class="kpi-icon bg-danger-subtle text-danger">
+                    <i class="bi bi-x-octagon-fill"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="hub-card p-3 h-100 job-kpi-card" data-status-filter="4">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-semibold">Cancelled</div>
+                    <div class="fs-3 fw-bold text-secondary mt-1" id="kpiCancelledCount">0</div>
+                </div>
+                <span class="kpi-icon bg-secondary-subtle text-secondary">
+                    <i class="bi bi-slash-circle-fill"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search, Filters & Sorting Bar -->
+<div class="hub-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6 col-xl-3">
+            <label for="filterJobSearch" class="form-label small fw-semibold mb-1">Search</label>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="filterJobSearch" class="form-control" placeholder="Job ID, Correlation ID, payload, error..." />
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-2">
+            <label for="filterJobType" class="form-label small fw-semibold mb-1">Job Type</label>
+            <select id="filterJobType" class="form-select form-select-sm">
+                <option value="">All Job Types</option>
+            </select>
+        </div>
+
+        <div class="col-md-4 col-xl-2">
+            <label for="filterJobStatus" class="form-label small fw-semibold mb-1">Status</label>
+            <select id="filterJobStatus" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                <option value="0">Pending</option>
+                <option value="1">Processing</option>
+                <option value="2">Completed</option>
+                <option value="3">Failed</option>
+                <option value="4">Cancelled</option>
+            </select>
+        </div>
+
+        <div class="col-md-5 col-xl-3">
+            <label for="filterJobSortBy" class="form-label small fw-semibold mb-1">Sort By</label>
+            <div class="input-group input-group-sm">
+                <select id="filterJobSortBy" class="form-select">
+                    <option value="CreatedAt">Created At</option>
+                    <option value="Priority">Priority</option>
+                    <option value="Status">Status</option>
+                    <option value="JobType">Job Type</option>
+                    <option value="RetryCount">Retries</option>
+                    <option value="StartedAt">Started At</option>
+                    <option value="CompletedAt">Completed At</option>
+                </select>
+                <select id="filterJobSortDir" class="form-select" style="max-width: 82px;">
+                    <option value="desc">Desc</option>
+                    <option value="asc">Asc</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-xl-2 d-flex gap-2 align-items-end">
+            <div class="flex-grow-1">
+                <label for="filterJobPageSize" class="form-label small fw-semibold mb-1">Rows</label>
+                <select id="filterJobPageSize" class="form-select form-select-sm">
+                    <option value="5">5</option>
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                </select>
+            </div>
+            <button type="button" id="resetJobFiltersBtn" class="btn btn-outline-secondary btn-sm" title="Reset Filters">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Jobs Table Card -->
+<div class="hub-card overflow-hidden position-relative">
+    <div id="jobsLoadingOverlay" class="job-loading-overlay d-none">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading background jobs...</span>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="jobsTable">
+            <thead class="table-light small text-uppercase text-muted">
+                <tr>
+                    <th>Job ID</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    <th>Retries</th>
+                    <th>Correlation ID</th>
+                    <th>Created</th>
+                    <th>Next Retry / Completed</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="jobsTableBody"></tbody>
+        </table>
+    </div>
+
+    <div id="jobsEmptyState" class="text-center p-5 d-none">
+        <i class="bi bi-cpu fs-1 text-muted d-block mb-2"></i>
+        <h5 class="fw-bold">No background jobs found</h5>
+        <p class="text-muted small mb-3">Try adjusting your filters or submit a new background job to see live execution.</p>
+        <button type="button" class="btn btn-primary btn-sm" id="emptySubmitJobBtn">
+            <i class="bi bi-plus-circle me-1"></i> Submit Job
+        </button>
+    </div>
+
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 px-3 py-3 border-top bg-light" id="jobsPaginationBar">
+        <small class="text-muted" id="jobsPaginationInfo">Showing 0 jobs</small>
+        <nav aria-label="Background jobs pagination">
+            <ul class="pagination pagination-sm mb-0" id="jobsPagination"></ul>
+        </nav>
+    </div>
+</div>
+
+<!-- Submit Job Modal -->
+<div class="modal fade" id="submitJobModal" tabindex="-1" aria-labelledby="submitJobModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="submitJobModalLabel">Submit Background Job</h5>
+                    <small class="text-muted">Persisted in SQL Server and dispatched via Channel workers</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="submitJobForm" novalidate>
+                <div class="modal-body p-4">
+                    <div id="submitJobAlert" class="alert alert-danger d-none py-2 small" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="jobTypeSelect" class="form-label small fw-semibold">Job Type <span class="text-danger">*</span></label>
+                            <select id="jobTypeSelect" class="form-select" required></select>
+                            <div class="form-text small" id="jobTypeDescription"></div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="jobPriorityInput" class="form-label small fw-semibold">Priority (0-100)</label>
+                            <input type="number" id="jobPriorityInput" class="form-control" min="0" max="100" value="10" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="jobMaxRetriesInput" class="form-label small fw-semibold">Max Retries (0-20)</label>
+                            <input type="number" id="jobMaxRetriesInput" class="form-control" min="0" max="20" value="3" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="jobCorrelationIdInput" class="form-label small fw-semibold">Correlation ID <span class="text-muted">(optional)</span></label>
+                            <input type="text" id="jobCorrelationIdInput" class="form-control" maxlength="64" placeholder="Auto-generated if blank" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="jobIdempotencyKeyInput" class="form-label small fw-semibold">Idempotency Key <span class="text-muted">(optional)</span></label>
+                            <input type="text" id="jobIdempotencyKeyInput" class="form-control" maxlength="128" placeholder="Prevents duplicate job creation" />
+                        </div>
+
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="jobPayloadInput" class="form-label small fw-semibold mb-0">JSON Payload</label>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="loadSamplePayloadBtn">
+                                    Reset to sample payload
+                                </button>
+                            </div>
+                            <textarea id="jobPayloadInput" class="form-control job-mono" rows="6" spellcheck="false">{}</textarea>
+                            <div class="invalid-feedback" id="jobPayloadError">Please provide a valid JSON object.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="submitJobBtn">
+                        <span class="spinner-border spinner-border-sm d-none me-1" id="submitJobSpinner" role="status" aria-hidden="true"></span>
+                        <i class="bi bi-send-fill me-1" id="submitJobIcon"></i> Enqueue Job
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Job Details Modal -->
+<div class="modal fade" id="jobDetailsModal" tabindex="-1" aria-labelledby="jobDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="jobDetailsModalLabel">Job Details</h5>
+                    <small class="text-muted job-mono" id="detailJobIdSubtitle"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="jobDetailsLoading" class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading job details...</span>
+                    </div>
+                </div>
+
+                <div id="jobDetailsContent" class="d-none">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-dark-subtle text-dark border" id="detailJobTypeBadge"></span>
+                            <span id="detailJobStatusBadge"></span>
+                            <span class="badge bg-warning-subtle text-warning-emphasis d-none" id="detailCancelFlagBadge">Cancellation Requested</span>
+                        </div>
+                        <small class="text-muted">Priority: <strong id="detailPriority">0</strong></small>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <div class="job-detail-box">
+                                <span class="job-detail-label">Correlation ID</span>
+                                <span class="job-detail-value job-mono" id="detailCorrelationId">-</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="job-detail-box">
+                                <span class="job-detail-label">Idempotency Key</span>
+                                <span class="job-detail-value job-mono" id="detailIdempotencyKey">-</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="job-detail-box">
+                                <span class="job-detail-label">Retry Attempts</span>
+                                <span class="job-detail-value" id="detailRetries">0 / 3</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="job-detail-box">
+                                <span class="job-detail-label">Worker Lease</span>
+                                <span class="job-detail-value job-mono" id="detailLockedBy">-</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="job-detail-box">
+                                <span class="job-detail-label">Lease Expires</span>
+                                <span class="job-detail-value" id="detailLockedUntil">-</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="job-detail-box">
+                                <span class="job-detail-label">Created At</span>
+                                <span class="job-detail-value small" id="detailCreatedAt">-</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="job-detail-box">
+                                <span class="job-detail-label">Started At</span>
+                                <span class="job-detail-value small" id="detailStartedAt">-</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="job-detail-box">
+                                <span class="job-detail-label">Next Retry At</span>
+                                <span class="job-detail-value small" id="detailNextRetryAt">-</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="job-detail-box">
+                                <span class="job-detail-label">Completed At</span>
+                                <span class="job-detail-value small" id="detailCompletedAt">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="job-detail-label mb-1">Payload</div>
+                        <pre class="job-pre" id="detailPayloadPre">{}</pre>
+                    </div>
+
+                    <div id="detailErrorSection" class="d-none">
+                        <div class="job-detail-label text-danger mb-1">Last Error</div>
+                        <div class="job-error-pre" id="detailLastError"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top px-4 py-3 justify-content-between">
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-warning btn-sm d-none" id="detailRetryBtn">
+                        <i class="bi bi-arrow-repeat me-1"></i> Retry Job
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm d-none" id="detailCancelBtn">
+                        <i class="bi bi-stop-circle me-1"></i> Cancel Job
+                    </button>
+                </div>
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="jobsToastContainer" style="z-index: 1080;"></div>
+
+@section Scripts {
+    <script src="~/js/jobs.js" asp-append-version="true"></script>
+}

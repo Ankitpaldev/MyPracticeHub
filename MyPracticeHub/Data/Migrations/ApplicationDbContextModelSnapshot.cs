@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216105356_AddEcommerceModule";
+    public override string LastMigrationId => "20261217064251_ChangeBackgroundJobIdToInt";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -246,6 +246,110 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("MyPracticeHub.Models.Entities.BackgroundJob", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<bool>("CancellationRequested")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime?>("CompletedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CorrelationId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETUTCDATE()");
+
+                b.Property<string>("CreatedByUserId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("IdempotencyKey")
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.Property<string>("JobType")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(4000)
+                    .HasColumnType("nvarchar(4000)");
+
+                b.Property<string>("LockedBy")
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.Property<DateTime?>("LockedUntil")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("MaxRetries")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("NextRetryAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Payload")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<int>("Priority")
+                    .HasColumnType("int");
+
+                b.Property<int>("RetryCount")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTime?>("StartedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CorrelationId");
+
+                b.HasIndex("CreatedAt");
+
+                b.HasIndex("IdempotencyKey")
+                    .IsUnique()
+                    .HasFilter("[IdempotencyKey] IS NOT NULL");
+
+                b.HasIndex("JobType");
+
+                b.HasIndex("Status", "LockedUntil")
+                    .HasDatabaseName("IX_BackgroundJobs_LockedUntil");
+
+                b.HasIndex("Status", "NextRetryAt", "Priority", "CreatedAt")
+                    .HasDatabaseName("IX_BackgroundJobs_Dequeue");
+
+                b.ToTable("BackgroundJobs", t =>
+                    {
+                        t.HasCheckConstraint("CK_BackgroundJobs_MaxRetries", "[MaxRetries] >= 0");
+
+                        t.HasCheckConstraint("CK_BackgroundJobs_Priority", "[Priority] >= 0 AND [Priority] <= 100");
+
+                        t.HasCheckConstraint("CK_BackgroundJobs_RetryCount", "[RetryCount] >= 0");
+                    });
             });
 
         modelBuilder.Entity("MyPracticeHub.Models.Entities.CartItem", b =>
